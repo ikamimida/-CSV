@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Просмотр CSV файла задач</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 24px;
+        }
+        
+        .controls {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .file-controls {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        
+        label {
+            font-weight: 600;
+            font-size: 14px;
+            color: #555;
+        }
+        
+        input[type="file"] {
+            max-width: 400px;
+        }
+        
+        .separator-group {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        input[type="separator"] {
+            padding: 8px 5px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        
+        button {
+            padding: 10px 20px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.3s;
+        }
+        
+        button:hover {
+            background-color: #45a049;
+        }
+        
+        button.secondary {
+            background-color: #2196F3;
+        }
+        
+        button.secondary:hover {
+            background-color: #0b7dda;
+        }
+        
+        .filters-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+        }
+        
+        .filter-section {
+            margin-bottom: 15px;
+        }
+        
+        .filter-section select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        
+        .table-wrapper {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        thead {
+            background-color: #4a90a4;
+            color: white;
+        }
+        
+        thead th {
+            padding: 12px 15px;
+            text-align: left;
+            font-weight: 600;
+            cursor: pointer;
+            user-select: none;
+            white-space: nowrap;
+            position: relative;
+        }
+        
+        thead th:hover {
+            background-color: #3d7a8f;
+        }
+        
+        thead th .sort-indicator {
+            position: absolute;
+            right: 5px;
+            font-size: 12px;
+        }
+        
+        tbody tr {
+            border-bottom: 1px solid #eee;
+        }
+        
+        tbody tr:hover {
+            background-color: #f9f9f9;
+        }
+        
+        tbody td {
+            padding: 10px 15px;
+            font-size: 13px;
+        }
+        
+        .pagination {
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: white;
+            border-top: 1px solid #eee;
+        }
+        
+        .pagination button {
+            padding: 6px 12px;
+            font-size: 12px;
+            margin: 0 2px;
+            background-color: #ffffff;
+            color: #333;
+            border: 1px solid #ddd;
+        }
+        
+        .pagination button:hover {
+            background-color: #f0f0f0;
+        }
+        
+        .pagination button.active {
+            background-color: #4a90a4;
+            color: white;
+            border-color: #4a90a4;
+        }
+        
+        .pagination span {
+            font-size: 13px;
+            color: #666;
+        }
+        
+        .stats {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 10px;
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .stats strong {
+            color: #333;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            font-size: 16px;
+            color: #666;
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Просмотр CSV файла задач</h1>
+    
+    <div class="controls">
+        <div class="file-controls">
+            <div class="control-group">
+                <label for="csvFile">Файл CSV:</label>
+                <input type="file" id="csvFile" accept=".csv">
+            </div>
+            <div class="control-group">
+                <label for="separator">Разделитель:</label>
+                <div class="separator-group">
+                    <input type="separator" id="separator" value="," placeholder="Значение">
+                    <select id="separatorType" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                        <option value="comma">Запятая (,)</option>
+                        <option value="semicolon">Точка с запятой (;)</option>
+                        <option value="tab">Tab</option>
+                        <option value="custom">Другое</option>
+                    </select>
+                </div>
+            </div>
+            <div class="control-group" style="align-items: flex-end;">
+                <button onclick="loadFile()">Загрузить файл</button>
+            </div>
+        </div>
+        
+        <div class="stats" id="stats" style="display: none;">
+            Показано: <strong id="shownCount">0</strong> записей из <strong id="totalCount">0</strong>
+        </div>
+        
+        <div class="filters-container" id="filters">
+            <div class="filter-section">
+                <label for="filter-stream_name">stream_name:</label>
+                <select id="filter-stream_name" onchange="applyFilters()" multiple>
+                    <option value="">Все</option>
+                </select>
+            </div>
+            <div class="filter-section">
+                <label for="filter-epic">Еріс:</label>
+                <select id="filter-epic" onchange="applyFilters()" multiple>
+                    <option value="">Все</option>
+                </select>
+            </div>
+            <div class="filter-section">
+                <label for="filter-epic_name">Название Эпика:</label>
+                <select id="filter-epic_name" onchange="applyFilters()" multiple>
+                    <option value="">Все</option>
+                </select>
+            </div>
+            <div class="filter-section">
+                <label for="filter-epic_work_type">Тип работ Эпика:</label>
+                <select id="filter-epic_work_type" onchange="applyFilters()" multiple>
+                    <option value="">Все</option>
+                </select>
+            </div>
+            <div class="filter-section">
+                <label for="filter-epic_status">Статус Эпика:</label>
+                <select id="filter-epic_status" onchange="applyFilters()" multiple>
+                    <option value="">Все</option>
+                </select>
+            </div>
+            <div class="filter-section">
+                <label for="filter-key">Key:</label>
+                <select id="filter-key" onchange="applyFilters()" multiple>
+                    <option value="">Все</option>
+                </select>
+            </div>
+            <div class="filter-section">
+                <label for="filter-type">Тип задачи:</label>
+                <select id="filter-type" onchange="applyFilters()" multiple>
+                    <option value="">Все</option>
+                </select>
+            </div>
+            <div class="filter-section">
+                <label for="filter-summary">Название задачи:</label>
+                <select id="filter-summary" onchange="applyFilters()" multiple>
+                    <option value="">Все</option>
+                </select>
+            </div>
+            <div class="filter-section">
+                <label for="filter-work_type">Тип работ:</label>
+                <select id="filter-work_type" onchange="applyFilters()" multiple>
+                    <option value="">Все</option>
+                </select>
+            </div>
+            <div class="filter-section">
+                <label for="filter-original_estimation">Оценка (час):</label>
+                <select id="filter-original_estimation" onchange="applyFilters()" multiple>
+                    <option value="">Все</option>
+                </select>
+            </div>
+            <div class="filter-section">
+                <label for="filter-custom_status">Статус задачи:</label>
+                <select id="filter-custom_status" onchange="applyFilters()" multiple>
+                    <option value="">Все</option>
+                </select>
+            </div>
+        </div>
+    </div>
+    
+    <div class="table-wrapper">
+        <table id="dataTable">
+            <thead id="tableHead"></thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+    </div>
+    
+    <div class="pagination" id="pagination">
+        <div></div>
+        <div>
+            <button onclick="changePage(-1)" id="prevBtn">Предыдущая</button>
+            <span id="pageInfo"></span>
+            <button onclick="changePage(1)" id="nextBtn">Следующая</button>
+        </div>
+    </div>
+</div>
+
+<script>
+let originalData = [];
+let filteredData = [];
+let headers = [];
+let currentPage = 1;
+const rowsPerPage = 100;
+let sortColumn = '';
+let sortDirection = 'asc';
+
+const fileInput = document.getElementById('csvFile');
+const separatorInput = document.getElementById('separator');
+const separatorType = document.getElementById('separatorType');
+
+separatorType.addEventListener('change', function() {
+    if (this.value !== 'custom') {
+        separatorInput.value = getSeparatorByType(this.value);
+    }
+});
+
+separatorInput.addEventListener('change', function() {
+    separatorType.value = 'custom';
+});
+
+function getSeparatorByType(type) {
+    const separators = {
+        'comma': ',',
+        'semicolon': ';',
+        'tab': '\t'
+    };
+    return separators[type] || ',';
+}
+
+fileInput.addEventListener('change', function(e) {
+    if (e.target.files.length > 0) {
+        loadFile();
+    }
+});
+
+function loadFile() {
+    const file = fileInput.files[0];
+    if (!file) {
+        alert('Пожалуйста, выберите файл CSV');
+        return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const content = e.target.result;
+        parseCSV(content);
+    };
+    reader.readAsText(file);
+}
+
+function parseCSV(content) {
+    try {
+        document.getElementById('tableBody').innerHTML = '<div class="loading">Загрузка файла...</div>';
+        
+        const separator = separatorInput.value || getSeparatorByType(separatorType.value);
+        
+        const lines = content.split(/\r?\n/).filter(line => line.trim() !== '');
+        
+        if (lines.length < 2) {
+            throw new Error('Файл пустой или содержит меньше 2 строк');
+        }
+        
+        const headerLine = lines[0];
+        headers = parseCSVLine(headerLine, separator);
+        
+        originalData = [];
+        
+        for (let i = 1; i < lines.length; i++) {
+            const values = parseCSVLine(lines[i], separator);
+            
+            if (values.length === headers.length || values.length > headers.length - 1) {
+                const row = {};
+                headers.forEach((header, index) => {
+                    const value = values[index] || '';
+                    row[header.trim()] = value.trim();
+                });
+                originalData.push(row);
+            }
+        }
+        
+        initializeFilters();
+        resetFilter();
+        currentPage = 1;
+        sortColumn = '';
+        sortDirection = 'asc';
+        
+        document.getElementById('stats').style.display = 'flex';
+        renderTable();
+        
+    } catch (error) {
+        alert('Ошибка при чтении файла: ' + error.message);
+        document.getElementById('tableBody').innerHTML = '<div class="loading">Ошибка загрузки файла</div>';
+    }
+}
+
+function parseCSVLine(line, separator) {
+    const result = [];
+    let inQuotes = false;
+    let currentValue = '';
+    
+    for (let i = 0; i < line.length; i++) {
+        const char = line[i];
+        
+        if (char === '"') {
+            inQuotes = !inQuotes;
+        } else if (char === separator && !inQuotes) {
+            result.push(currentValue);
+            currentValue = '';
+        } else {
+            currentValue += char;
+        }
+    }
+    
+    result.push(currentValue);
+    
+    return result.map(value => {
+        if (value.startsWith('"') && value.endsWith('"')) {
+            return value.slice(1, -1).replace(/""/g, '"');
+        }
+        return value;
+    });
+}
+
+function initializeFilters() {
+    const fields = [
+        'stream_name', 'epic', 'epic_name', 'epic_work_type', 'epic_status',
+        'key', 'type', 'summary', 'work_type', 'original_estimation', 'custom_status'
+    ];
+    
+    const filterElements = {};
+    
+    fields.forEach(field => {
+        const select = document.getElementById('filter-' + field);
+        const options = new Set();
+        
+        originalData.forEach(row => {
+            if (row[field]) {
+                const cleanValue = row[field].replace(/["'`,]/g, '').trim();
+                if (cleanValue) {
+                    options.add(cleanValue);
+                }
+            }
+        });
+        
+        select.innerHTML = '<option value="">Все</option>';
+        
+        Array.from(options).sort().forEach(value => {
+            const option = document.createElement('option');
+            option.value = value;
+            option.textContent = value;
+            select.appendChild(option);
+        });
+        
+        filterElements[field] = select;
+    });
+}
+
+function getSelectedFilters() {
+    const filters = {};
+    
+    const fields = [
+        'stream_name', 'epic', 'epic_name', 'epic_work_type', 'epic_status',
+        'key', 'type', 'summary', 'work_type', 'original_estimation', 'custom_status'
+    ];
+    
+    fields.forEach(field => {
+        const select = document.getElementById('filter-' + field);
+        const selectedIndices = Array.from(select.selectedOptions).map(option => option.value);
+        filters[field] = selectedIndices;
+    });
+    
+    return filters;
+}
+
+function applyFilters() {
+    const filters = getSelectedFilters();
+    filteredData = originalData.filter(row => {
+        
+        for (const [field, selectedValues] of Object.entries(filters)) {
+            const rowValue = row[field] ? row[field].replace(/["'`,]/g, '').trim() : '';
+            
+            if (selectedValues.length > 0 && !selectedValues.includes(rowValue)) {
+                return false;
+            }
+        }
+        
+        return true;
+    });
+    
+    currentPage = 1;
+    renderTable();
+}
+
+function resetFilter() {
+    const fields = [
+        'stream_name', 'epic', 'epic_name', 'epic_work_type', 'epic_status',
+        'key', 'type', 'summary', 'work_type', 'original_estimation', 'custom_status'
+    ];
+    
+    fields.forEach(field => {
+        const select = document.getElementById('filter-' + field);
+        select.selectedIndex = 0;
+    });
+    
+    filteredData = [...originalData];
+    currentPage = 1;
+    renderTable();
+}
+
+document.getElementById('reset') = function resetAllFilters() {
+    resetFilter();
+    sortColumn = '';
+    sortDirection = 'asc';
+};
+
+function sortData(column) {
+    if (sortColumn === column) {
+        sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
+    } else {
+        sortColumn = column;
+        sortDirection = 'asc';
+    }
+    
+    filteredData.sort((a, b) => {
+        const valueA = a[column] || '';
+        const valueB = b[column] || '';
+        
+        if (typeof a[column] === 'number' && typeof b[column] === 'number') {
+            return sortDirection === 'asc' ? valueA - valueB : valueB - valueA;
+        }
+        
+        const comparison = valueA.localeCompare(valueB);
+        return sortDirection === 'asc' ? comparison : -comparison;
+    });
+    
+    currentPage = 1;
+    renderTable();
+}
+
+function getPageData() {
+    const start = (currentPage - 1) * rowsPerPage;
+    const end = start + rowsPerPage;
+    return filteredData.slice(start, end);
+}
+
+function renderTable() {
+    const tableHead = document.getElementById('tableHead');
+    const tableBody = document.getElementById('tableBody');
+    
+    const pageData = getPageData();
+    
+    if (headers.length === 0 || pageData.length === 0) {
+        tableHead.innerHTML = '';
+        tableBody.innerHTML = '<div class="loading">Данные не найдены</div>';
+        document.getElementById('prevBtn').disabled = true;
+        document.getElementById('nextBtn').disabled = true;
+        document.getElementById('prevBtn').classList.add('hidden');
+        document.getElementById('nextBtn').classList.add('hidden');
+        return;
+    }
+    
+    let headHtml = '<tr>';
+    headers.forEach(header => {
+        const cleanHeader = header.replace(/["'`,]/g, '').trim();
+        const sortableClass = sortColumn === cleanHeader ? (sortDirection === 'asc' ? '↑' : '↓') : '';
+        headHtml += `<th onclick="sortData('${cleanHeader}')" title="Сортировать по ${cleanHeader}">
+            ${cleanHeader} <span class="sort-indicator">${sortableClass}</span>
+        </th>`;
+    });
+    headHtml += '</tr>';
+    tableHead.innerHTML = headHtml;
+    
+    let bodyHtml = '';
+    pageData.forEach(row => {
+        bodyHtml += '<tr>';
+        headers.forEach(header => {
+            const cleanHeader = header.replace(/["'`,]/g, '').trim();
+            let cellValue = row[cleanHeader] || '';
+            if (cellValue.length > 100 && sortColumn === cleanHeader) {
+                cellValue = cellValue.substring(0, 100) + '...';
+            }
+            bodyHtml += `<td title="${row[cleanHeader] || ''}">${cellValue}</td>`;
+        });
+        bodyHtml += '</tr>';
+    });
+    tableBody.innerHTML = bodyHtml;
+    
+    document.getElementById('shownCount').textContent = pageData.length;
+    document.getElementById('totalCount').textContent = originalData.length;
+    
+    document.getElementById('prevBtn').disabled = currentPage === 1;
+    document.getElementById('nextBtn').disabled = currentPage * rowsPerPage >= filteredData.length;
+    document.getElementById('prevBtn').classList.remove('hidden');
+    document.getElementById('nextBtn').classList.remove('hidden');
+    
+    document.getElementById('pageInfo').textContent = `Страница ${currentPage} из ${Math.ceil(filteredData.length / rowsPerPage)}`;
+}
+
+function changePage(delta) {
+    const maxPage = Math.ceil(filteredData.length / rowsPerPage);
+    const newPage = currentPage + delta;
+    
+    if (newPage >= 1 && newPage <= maxPage) {
+        currentPage = newPage;
+        renderTable();
+    }
+}
+
+function exportCSV() {
+    const content = filteredData.map(row => {
+        return headers.map(header => {
+            const cleanHeader = header.replace(/["'`,]/g, '').trim();
+            let value = row[cleanHeader] || '';
+            if (value.includes(',') || value.includes('"') || value.includes('\n')) {
+                value = '"' + value.replace(/"/g, '""') + '"';
+            }
+            return value;
+        }).join(separatorInput.value || ',');
+    }).join('\n');
+    
+    const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'filtered_data.csv';
+    link.click();
+}
+
+window.exportCSV = exportCSV;
+</script>
+</body>
+</html>
